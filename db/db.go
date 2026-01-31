@@ -1,0 +1,73 @@
+package db
+
+import (
+	"database/sql"
+
+	_ "modernc.org/sqlite"
+)
+
+var DB *sql.DB
+
+func InitDB() {
+	var err error
+	DB, err = sql.Open("sqlite", "api.db")
+
+	if err != nil {
+		panic("Could not connect to database." + err.Error())
+	}
+
+	DB.SetMaxOpenConns(10)
+	DB.SetMaxIdleConns(5)
+
+	createTables()
+	
+}
+
+func createTables() {
+	createUserTable := `
+	CREATE TABLE IF NOT users(
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		email TEXT NOT NULL UNIQUE,
+		password  TEXT NOT NULL,
+	)
+		
+	`
+
+	_, err := DB.Exec(createUserTable)
+
+	if err != nil {
+		panic("could  not create a user table" + err.Error())
+	}
+
+	createEventTable := `
+			CREATE TABLE IF NOT EXISTS events(
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			name TEXT NOT NULL,
+			user_id INTEGER,
+			location TEXT NOT NULL,
+			dateTime DATETIME NOT NULL,
+			FOREIGN KEY(user_id) REFERENCES users(id)
+			)
+	`
+
+	_, err = DB.Exec(createEventTable)
+
+	if err != nil {
+		panic("could  not create an events table" + err.Error())
+	}
+
+	createRegistrationTable  := `
+		CREATE TABLE IF  NOT EXISTS registrations(
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			event_id INTEGER,
+			user_id INTEGER,
+			FOREIGN KEY(eventid) REFERENCES events(id)
+			FOREIGN KEY(user_id) REFERENCES users(id)
+		)	
+	`
+	_, err = DB.Exec(createRegistrationTable)
+
+	if err != nil {
+		panic("could  not create a registration table" + err.Error())
+	}
+}
